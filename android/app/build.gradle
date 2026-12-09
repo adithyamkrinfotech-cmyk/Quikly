@@ -84,6 +84,12 @@ android {
         targetSdkVersion rootProject.ext.targetSdkVersion
         versionCode 1
         versionName "1.0"
+        externalNativeBuild {
+            cmake {
+                // Force g++ driver mode when Ninja shortens clang++.exe to an 8.3 name on Windows paths with spaces.
+                arguments "-DCMAKE_SHARED_LINKER_FLAGS=--driver-mode=g++", "-DCMAKE_EXE_LINKER_FLAGS=--driver-mode=g++"
+            }
+        }
     }
     signingConfigs {
         debug {
