@@ -1,3 +1,4 @@
+
 import { useCallback, useEffect, useState } from 'react';
 import {
   ADDRESS_TYPES,
@@ -5,6 +6,39 @@ import {
 } from '../../../models/address';
 import { useLocationStore } from '../../../store/locationStore';
 import { locationApi } from '../api';
+
+export function getAddressDisplayLabel(address) {
+  if (!address) {
+    return 'Saved Address';
+  }
+
+  return (
+    address.label ||
+    address.addressType ||
+    [address.houseNumber, address.streetAddress, address.locality]
+      .filter(Boolean)
+      .join(', ') ||
+    'Saved Address'
+  );
+}
+
+export function useAddresses() {
+  const {
+    savedAddresses,
+    selectedAddress,
+    selectedAddressId,
+    selectAddress,
+    deleteAddress,
+  } = useLocationStore();
+
+  return {
+    addresses: savedAddresses,
+    selectedAddress,
+    selectedAddressId,
+    selectAddress,
+    deleteAddress,
+  };
+}
 
 export function useAddAddressForm({ initialValues = {}, onSaved } = {}) {
   const { saveNewAddress, isSavingAddress, currentLocation } =
@@ -19,24 +53,29 @@ export function useAddAddressForm({ initialValues = {}, onSaved } = {}) {
     addressType: initialValues.addressType || ADDRESS_TYPES.HOME,
     otherLabel: initialValues.otherLabel || 'Parents Home',
   });
+
   const [errors, setErrors] = useState({});
   const [submitError, setSubmitError] = useState('');
 
   const updateField = useCallback((field, value) => {
     setValues(prev => ({ ...prev, [field]: value }));
+
     setErrors(prev => {
       if (!prev[field]) {
         return prev;
       }
+
       const next = { ...prev };
       delete next[field];
       return next;
     });
+
     setSubmitError('');
   }, []);
 
   const handleSaveAddress = useCallback(async () => {
     const validation = validateAddressForm(values);
+
     if (!validation.isValid) {
       setErrors(validation.errors);
       return null;
@@ -47,7 +86,9 @@ export function useAddAddressForm({ initialValues = {}, onSaved } = {}) {
       onSaved?.(saved);
       return saved;
     } catch (err) {
-      setSubmitError(err?.message || 'Unable to save address. Please try again.');
+      setSubmitError(
+        err?.message || 'Unable to save address. Please try again.',
+      );
       return null;
     }
   }, [values, saveNewAddress, onSaved]);
@@ -69,7 +110,9 @@ export function useLocationSearchList() {
 
   useEffect(() => {
     let active = true;
+
     setIsSearching(true);
+
     locationApi
       .search(query)
       .then(items => {
