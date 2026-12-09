@@ -73,13 +73,3 @@ yarn-error.log
 !.yarn/releases
 !.yarn/sdks
 !.yarn/versions
-
-# Environment variables
-.env
-.env.*
-!.env.example
-
-# Environment variables
-.env
-.env.*
-!.env.example

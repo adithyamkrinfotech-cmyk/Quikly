@@ -1,149 +1,153 @@
 import React from 'react';
 import { Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { ADDRESS_TYPES } from '../../../models/address';
+import { colors } from '../../../theme/colors';
+import { radii, spacing } from '../../../theme/spacing';
 
-const AddressTypeChips = ({
+const PRIMARY_CHIPS = [ADDRESS_TYPES.HOME, ADDRESS_TYPES.OFFICE];
+
+/**
+ * Address type selector matching Screen 3: Home, Office, and Other: Parents Home.
+ */
+export function AddressTypeChips({
   selectedType,
-  customLabel,
+  otherLabel,
   onSelectType,
-  onChangeCustomLabel,
-}) => {
-  const isHome = selectedType === 'Home';
-  const isOffice = selectedType === 'Office';
-  const isOther = selectedType === 'Other';
+  onChangeOtherLabel,
+}) {
+  const isOtherSelected = selectedType === ADDRESS_TYPES.OTHER;
 
   return (
     <View style={styles.row}>
-      <Pressable
-        onPress={() => onSelectType('Home')}
-        style={[styles.chip, isHome ? styles.chipActive : styles.chipInactive]}
-        accessibilityRole="button"
-        accessibilityState={{ selected: isHome }}
-      >
-        <Text
-          style={[
-            styles.chipText,
-            isHome ? styles.chipTextActive : styles.chipTextInactive,
-          ]}
-        >
-          Home
-        </Text>
-      </Pressable>
+      {PRIMARY_CHIPS.map(type => {
+        const isActive = selectedType === type;
+        return (
+          <Pressable
+            key={type}
+            onPress={() => onSelectType(type)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: isActive }}
+            accessibilityLabel={type}
+            style={[
+              styles.chip,
+              isActive ? styles.chipActive : styles.chipInactive,
+            ]}
+          >
+            <Text
+              style={[
+                styles.chipText,
+                isActive ? styles.chipTextActive : styles.chipTextInactive,
+              ]}
+            >
+              {type}
+            </Text>
+          </Pressable>
+        );
+      })}
 
       <Pressable
-        onPress={() => onSelectType('Office')}
-        style={[styles.chip, isOffice ? styles.chipActive : styles.chipInactive]}
-        accessibilityRole="button"
-        accessibilityState={{ selected: isOffice }}
-      >
-        <Text
-          style={[
-            styles.chipText,
-            isOffice ? styles.chipTextActive : styles.chipTextInactive,
-          ]}
-        >
-          Office
-        </Text>
-      </Pressable>
-
-      <Pressable
-        onPress={() => onSelectType('Other')}
+        onPress={() => onSelectType(ADDRESS_TYPES.OTHER)}
+        accessibilityRole="radio"
+        accessibilityState={{ selected: isOtherSelected }}
+        accessibilityLabel="Other address type"
         style={[
-          styles.otherContainer,
-          isOther && styles.otherContainerActive,
+          styles.otherWrap,
+          isOtherSelected && styles.otherWrapActive,
         ]}
-        accessibilityRole="button"
-        accessibilityState={{ selected: isOther }}
       >
         <Text
           style={[
             styles.otherPrefix,
-            isOther && styles.otherPrefixActive,
+            isOtherSelected && styles.otherPrefixActive,
           ]}
         >
           Other:{' '}
         </Text>
         <TextInput
-          value={customLabel}
+          value={otherLabel}
+          onFocus={() => onSelectType(ADDRESS_TYPES.OTHER)}
           onChangeText={text => {
-            if (!isOther) {
-              onSelectType('Other');
+            if (!isOtherSelected) {
+              onSelectType(ADDRESS_TYPES.OTHER);
             }
-            onChangeCustomLabel(text);
-          }}
-          onFocus={() => {
-            if (!isOther) {
-              onSelectType('Other');
-            }
+            onChangeOtherLabel(text);
           }}
           placeholder="Parents Home"
-          placeholderTextColor="#9A9A9A"
-          style={styles.otherInput}
-          maxLength={24}
+          placeholderTextColor={colors.textMuted}
+          style={[
+            styles.otherInput,
+            isOtherSelected && styles.otherInputActive,
+          ]}
         />
       </Pressable>
     </View>
   );
-};
-
-export default AddressTypeChips;
+}
 
 const styles = StyleSheet.create({
   row: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 8,
-    marginTop: 4,
+    gap: spacing.sm,
+    marginTop: spacing.sm,
   },
   chip: {
-    paddingHorizontal: 16,
-    paddingVertical: 7,
-    borderRadius: 6,
-    borderWidth: 1,
+    minWidth: 92,
+    height: 36,
+    borderRadius: radii.sm,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: spacing.md,
   },
   chipActive: {
-    backgroundColor: '#F05236',
-    borderColor: '#F05236',
+    backgroundColor: colors.primary,
   },
   chipInactive: {
-    backgroundColor: '#FFFFFF',
-    borderColor: '#E2E2E2',
+    backgroundColor: colors.white,
+    borderWidth: 1,
+    borderColor: colors.inputBorder,
   },
   chipText: {
-    fontSize: 12,
-    fontWeight: '600',
+    fontSize: 13,
+    fontWeight: '500',
   },
   chipTextActive: {
-    color: '#FFFFFF',
+    color: colors.white,
   },
   chipTextInactive: {
-    color: '#555555',
+    color: colors.textCharcoal,
   },
-  otherContainer: {
+  otherWrap: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     borderBottomWidth: 1,
-    borderBottomColor: '#E2E2E2',
-    paddingVertical: 4,
-    paddingHorizontal: 4,
+    borderBottomColor: '#CBD5E1',
+    paddingBottom: 4,
+    marginLeft: spacing.xs,
   },
-  otherContainerActive: {
-    borderBottomColor: '#F05236',
+  otherWrapActive: {
+    borderBottomColor: colors.primary,
+    borderBottomWidth: 1.5,
   },
   otherPrefix: {
-    fontSize: 11.5,
-    color: '#666666',
-    fontWeight: '500',
+    fontSize: 12,
+    color: colors.textSecondary,
   },
   otherPrefixActive: {
-    color: '#F05236',
+    color: colors.primary,
     fontWeight: '600',
   },
   otherInput: {
     flex: 1,
-    fontSize: 11.5,
-    color: '#1F1F1F',
+    fontSize: 12.5,
+    color: colors.textCharcoal,
     paddingVertical: 0,
-    paddingHorizontal: 2,
+  },
+  otherInputActive: {
+    fontWeight: '600',
+    color: colors.textCharcoal,
   },
 });
+
+export default AddressTypeChips;

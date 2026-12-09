@@ -1,341 +1,218 @@
-import React, { useMemo, useRef, useState } from 'react';
+import { useNavigation } from '@react-navigation/native';
+import React, { useCallback } from 'react';
 import {
   KeyboardAvoidingView,
   Platform,
   Pressable,
   ScrollView,
-  StatusBar,
   StyleSheet,
   Text,
-  TextInput,
   View,
 } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
-import AddressTypeChips from '../../src/features/location/components/AddressTypeChips';
-import { useAddresses } from '../../src/features/location/hooks/useAddresses';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { Screen } from '../../src/components/layout/Screen';
+import { AppIcon } from '../../src/components/ui/Badge';
+import { Button } from '../../src/components/ui/Button';
+import { Card } from '../../src/components/ui/Card';
+import { Input } from '../../src/components/ui/Input';
+import { AddressTypeChips } from '../../src/features/location/components/AddressTypeChips';
+import { useAddAddressForm } from '../../src/features/location/hooks/useAddresses';
+import { colors } from '../../src/theme/colors';
+import { shadows } from '../../src/theme/shadows';
+import { radii, spacing } from '../../src/theme/spacing';
 
-function validateFields(values) {
-  const errors = {};
+/**
+ * Screen 3: Add New Address Screen matching the peach/cream background,
+ * white rounded Address card, required red asterisks, and fixed bottom Save Address button.
+ */
+export default function AddressFormScreen() {
+  const navigation = useNavigation();
+  const insets = useSafeAreaInsets();
 
-  if (!values.houseNumber.trim()) {
-    errors.houseNumber = 'House Number / Tower / Block is required';
-  }
-  if (!values.streetArea.trim()) {
-    errors.streetArea = 'Address (Building, Street, Area) is required';
-  }
-  if (!values.locality.trim()) {
-    errors.locality = 'Locality / Town is required';
-  }
+  const handleSaved = useCallback(() => {
+    navigation.goBack();
+  }, [navigation]);
 
-  return errors;
-}
-
-const FormField = ({
-  label,
-  required = false,
-  value,
-  onChangeText,
-  onBlur,
-  placeholder,
-  error,
-}) => (
-  <View style={styles.fieldGroup}>
-    <Text style={styles.fieldLabel}>
-      {label}
-      {required ? <Text style={styles.requiredMark}> *</Text> : null}
-    </Text>
-    <TextInput
-      value={value}
-      onChangeText={onChangeText}
-      onBlur={onBlur}
-      placeholder={placeholder}
-      placeholderTextColor="#9A9A9A"
-      style={[styles.input, error && styles.inputError]}
-    />
-    {error ? <Text style={styles.errorText}>{error}</Text> : null}
-  </View>
-);
-
-const AddressFormScreen = ({ navigation, route }) => {
-  const existingAddress = route?.params?.address || null;
-  const isEditMode = Boolean(existingAddress?.id);
-
-  const { addAddress, updateAddress, selectAddress } = useAddresses();
-  const saving = useRef(false);
-
-  const [values, setValues] = useState({
-    houseNumber: existingAddress?.houseNumber || '',
-    streetArea: existingAddress?.streetArea || '',
-    locality: existingAddress?.locality || '',
-    city: existingAddress?.city || '',
-    type: existingAddress?.type || 'Home',
-    customLabel: existingAddress?.customLabel || '',
-  });
-
-  const [touched, setTouched] = useState({});
-  const [submitted, setSubmitted] = useState(false);
-
-  const errors = useMemo(() => validateFields(values), [values]);
-  const isFormValid = Object.keys(errors).length === 0;
-
-  const setField = (key, value) => {
-    setValues(prev => ({ ...prev, [key]: value }));
-  };
-
-  const markTouched = key => {
-    setTouched(prev => ({ ...prev, [key]: true }));
-  };
-
-  const getFieldError = key => {
-    if (submitted || touched[key]) {
-      return errors[key];
-    }
-    return null;
-  };
-
-  const handleSave = () => {
-    setSubmitted(true);
-    if (!isFormValid) {
-      return;
-    }
-    if (saving.current) {
-      return;
-    }
-    saving.current = true;
-
-    const payload = {
-      houseNumber: values.houseNumber.trim(),
-      streetArea: values.streetArea.trim(),
-      locality: values.locality.trim(),
-      city: values.city.trim(),
-      type: values.type,
-      customLabel: values.type === 'Other' ? values.customLabel.trim() : '',
-    };
-
-    if (isEditMode) {
-      updateAddress(existingAddress.id, payload);
-      selectAddress(existingAddress.id);
-    } else {
-      addAddress(payload);
-    }
-
-    navigation?.goBack?.();
-  };
+  const {
+    values,
+    errors,
+    submitError,
+    isSavingAddress,
+    updateField,
+    handleSaveAddress,
+  } = useAddAddressForm({ onSaved: handleSaved });
 
   return (
-    <SafeAreaView style={styles.safeArea} edges={['top', 'bottom']}>
-      <StatusBar barStyle="dark-content" backgroundColor="#FDEEE5" />
-
-      <View style={styles.header}>
-        <Pressable
-          onPress={() => navigation?.goBack?.()}
-          hitSlop={10}
-          style={styles.backButton}
-          accessibilityRole="button"
-          accessibilityLabel="Go back"
-        >
-          <View style={styles.backChevron} />
-        </Pressable>
-        <Text style={styles.headerTitle}>
-          {isEditMode ? 'Edit Address' : 'Add New Address'}
-        </Text>
-      </View>
-
+    <Screen
+      backgroundColor={colors.peachBg}
+      statusBarColor={colors.peachBg}
+      barStyle="dark-content"
+      edges={['top']}
+    >
       <KeyboardAvoidingView
-        style={styles.flex}
+        style={styles.root}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
+        {/* Top Header */}
+        <View style={styles.header}>
+          <Pressable
+            onPress={() => navigation.goBack()}
+            hitSlop={10}
+            accessibilityRole="button"
+            accessibilityLabel="Back"
+            style={styles.backButton}
+          >
+            <AppIcon name="chevronLeft" size={20} color={colors.textCharcoal} />
+          </Pressable>
+          <Text style={styles.headerTitle}>Add New Address</Text>
+        </View>
+
+        {/* Scrollable Address Form */}
         <ScrollView
           style={styles.scrollView}
           contentContainerStyle={styles.scrollContent}
           keyboardShouldPersistTaps="handled"
           showsVerticalScrollIndicator={false}
         >
-          <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Address</Text>
+          <Card style={styles.formCard} elevated>
+            <Text style={styles.cardHeading}>Address</Text>
 
-            <FormField
-              label="House Number/Tower/Block"
-              required
-              value={values.houseNumber}
-              onChangeText={text => setField('houseNumber', text)}
-              onBlur={() => markTouched('houseNumber')}
-              placeholder="Tower 4D"
-              error={getFieldError('houseNumber')}
-            />
+            <View style={styles.fieldsStack}>
+              <Input
+                label="House Number/Tower/Block"
+                required
+                value={values.houseNumber}
+                onChangeText={text => updateField('houseNumber', text)}
+                placeholder="Tower 4D"
+                error={errors.houseNumber}
+                returnKeyType="next"
+                accessibilityLabel="House Number/Tower/Block"
+              />
 
-            <FormField
-              label="Address (Building, Street, Area)"
-              required
-              value={values.streetArea}
-              onChangeText={text => setField('streetArea', text)}
-              onBlur={() => markTouched('streetArea')}
-              placeholder="14, CR Layout, JP Nagar"
-              error={getFieldError('streetArea')}
-            />
+              <Input
+                label="Address (Building, Street, Area)"
+                required
+                value={values.streetAddress}
+                onChangeText={text => updateField('streetAddress', text)}
+                placeholder="Building, Street, Area"
+                error={errors.streetAddress}
+                returnKeyType="next"
+                accessibilityLabel="Address (Building, Street, Area)"
+              />
 
-            <FormField
-              label="Locality/Town"
-              required
-              value={values.locality}
-              onChangeText={text => setField('locality', text)}
-              onBlur={() => markTouched('locality')}
-              placeholder="JP Nagar"
-              error={getFieldError('locality')}
-            />
+              <Input
+                label="Locality/Town"
+                required
+                value={values.locality}
+                onChangeText={text => updateField('locality', text)}
+                placeholder="Locality or Town"
+                error={errors.locality}
+                returnKeyType="next"
+                accessibilityLabel="Locality/Town"
+              />
 
-            <FormField
-              label="City/District"
-              value={values.city}
-              onChangeText={text => setField('city', text)}
-              onBlur={() => markTouched('city')}
-              placeholder="Bangalore"
-            />
+              <Input
+                label="City/District"
+                required={false}
+                value={values.city}
+                onChangeText={text => updateField('city', text)}
+                placeholder="City or District"
+                returnKeyType="done"
+                accessibilityLabel="City/District"
+              />
 
-            <AddressTypeChips
-              selectedType={values.type}
-              customLabel={values.customLabel}
-              onSelectType={type => setField('type', type)}
-              onChangeCustomLabel={label => setField('customLabel', label)}
-            />
-          </View>
+              <AddressTypeChips
+                selectedType={values.addressType}
+                otherLabel={values.otherLabel}
+                onSelectType={type => updateField('addressType', type)}
+                onChangeOtherLabel={text => updateField('otherLabel', text)}
+              />
+
+              {submitError ? (
+                <Text style={styles.submitError}>{submitError}</Text>
+              ) : null}
+            </View>
+          </Card>
         </ScrollView>
-      </KeyboardAvoidingView>
 
-      <View style={styles.footer}>
-        <Pressable
-          onPress={handleSave}
-          style={({ pressed }) => [
-            styles.saveButton,
-            pressed && styles.saveButtonPressed,
+        {/* Fixed Bottom Save Address Panel */}
+        <View
+          style={[
+            styles.bottomFooter,
+            shadows.panel,
+            { paddingBottom: Math.max(insets.bottom, spacing.lg) },
           ]}
-          accessibilityRole="button"
-          accessibilityLabel="Save Address"
         >
-          <Text style={styles.saveButtonText}>Save Address</Text>
-        </Pressable>
-      </View>
-    </SafeAreaView>
+          <Button
+            title="Save Address"
+            onPress={handleSaveAddress}
+            loading={isSavingAddress}
+            accessibilityLabel="Save Address"
+            style={styles.saveButton}
+          />
+        </View>
+      </KeyboardAvoidingView>
+    </Screen>
   );
-};
-
-export default AddressFormScreen;
+}
 
 const styles = StyleSheet.create({
-  flex: {
+  root: {
     flex: 1,
-  },
-  safeArea: {
-    flex: 1,
-    backgroundColor: '#FDEEE5',
+    backgroundColor: colors.peachBg,
   },
   header: {
     flexDirection: 'row',
     alignItems: 'center',
-    paddingHorizontal: 16,
-    paddingTop: 6,
-    paddingBottom: 14,
-    backgroundColor: '#FDEEE5',
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.sm,
+    paddingBottom: spacing.md,
   },
   backButton: {
-    width: 30,
-    height: 30,
-    alignItems: 'flex-start',
+    width: 34,
+    height: 34,
+    alignItems: 'center',
     justifyContent: 'center',
-  },
-  backChevron: {
-    width: 10,
-    height: 10,
-    borderLeftWidth: 1.8,
-    borderBottomWidth: 1.8,
-    borderColor: '#1F1F1F',
-    transform: [{ rotate: '45deg' }],
-    marginLeft: 2,
+    marginRight: spacing.xs,
   },
   headerTitle: {
     fontSize: 18,
-    fontWeight: '700',
-    color: '#1F1F1F',
-    marginLeft: 4,
+    fontWeight: '600',
+    color: colors.textCharcoal,
   },
   scrollView: {
     flex: 1,
   },
   scrollContent: {
-    paddingHorizontal: 16,
-    paddingTop: 4,
-    paddingBottom: 24,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.xs,
+    paddingBottom: spacing.xxl,
   },
-  card: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 12,
-    padding: 16,
-    borderWidth: 1,
-    borderColor: '#F3EAE4',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.04,
-    shadowRadius: 6,
-    elevation: 2,
+  formCard: {
+    borderRadius: radii.lg + 2,
+    padding: spacing.lg + 2,
   },
-  sectionTitle: {
+  cardHeading: {
     fontSize: 16,
-    fontWeight: '700',
-    color: '#1F1F1F',
-    marginBottom: 14,
+    fontWeight: '600',
+    color: colors.textCharcoal,
+    marginBottom: spacing.lg,
   },
-  fieldGroup: {
-    marginBottom: 14,
+  fieldsStack: {
+    gap: spacing.lg,
   },
-  fieldLabel: {
+  submitError: {
     fontSize: 12.5,
-    fontWeight: '500',
-    color: '#333333',
-    marginBottom: 6,
+    color: colors.error,
   },
-  requiredMark: {
-    color: '#F05236',
-    fontWeight: '700',
-  },
-  input: {
-    borderWidth: 1,
-    borderColor: '#E2E2E2',
-    borderRadius: 8,
-    paddingHorizontal: 12,
-    paddingVertical: 10,
-    fontSize: 14,
-    color: '#1F1F1F',
-    backgroundColor: '#FFFFFF',
-  },
-  inputError: {
-    borderColor: '#D32F2F',
-  },
-  errorText: {
-    fontSize: 11.5,
-    color: '#D32F2F',
-    marginTop: 4,
-  },
-  footer: {
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 14,
-    borderTopWidth: 1,
-    borderTopColor: '#F2E7DF',
+  bottomFooter: {
+    backgroundColor: colors.white,
+    borderTopLeftRadius: radii.xl,
+    borderTopRightRadius: radii.xl,
+    paddingHorizontal: spacing.lg,
+    paddingTop: spacing.lg,
   },
   saveButton: {
-    backgroundColor: '#F05236',
-    borderRadius: 10,
-    height: 48,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  saveButtonPressed: {
-    opacity: 0.9,
-  },
-  saveButtonText: {
-    color: '#FFFFFF',
-    fontSize: 15.5,
-    fontWeight: '700',
+    borderRadius: radii.md,
   },
 });
